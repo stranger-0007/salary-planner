@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a5a"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Salary Planner</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f4f1;--card:#fff;--tx:#18201c;--mu:#69716c;--bd:#e2e5df;--ac:#1f7a5a;--wa:#c98a1b;--sv:#3563c9;--bad:#c0392b;--hd:linear-gradient(135deg,#1f7a5a,#2f9e76);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101412;--card:#1a201d;--tx:#eaefec;--mu:#9aa39e;--bd:#2c3430;--ac:#4cc193;--wa:#e5ac45;--sv:#7a9ef0;--bad:#ef6b5b;--hd:linear-gradient(135deg,#14523d,#1f7a5a);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101412;--card:#1a201d;--tx:#eaefec;--mu:#9aa39e;--bd:#2c3430;--ac:#4cc193;--wa:#e5ac45;--sv:#7a9ef0;--bad:#ef6b5b;--hd:linear-gradient(135deg,#14523d,#1f7a5a);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px 14px 96px}
+.hero{background:var(--hd);color:#fff;border-radius:20px;padding:18px}.hero .mu{color:#d8efe5}
+.big{font-size:2.1rem;font-weight:800;letter-spacing:-.5px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:12px 0}
+h2{font-size:1.05rem;margin:0 0 8px}.mu{color:var(--mu);font-size:.86rem}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;min-width:0;width:100%}
+button{background:var(--ac);color:#fff;border:0;font-weight:600;cursor:pointer}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}
+.bar{height:8px;background:var(--bd);border-radius:8px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;border-radius:8px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}.it:last-child{border:0}
+.x{background:none;color:var(--mu);width:auto;padding:2px 6px}
+.al{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.92rem;background:color-mix(in srgb,var(--bad) 14%,var(--card));border-left:4px solid var(--bad)}
+.al.ok{background:color-mix(in srgb,var(--ac) 14%,var(--card));border-color:var(--ac)}.al.w{background:color-mix(in srgb,var(--wa) 16%,var(--card));border-color:var(--wa)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{background:none;color:var(--mu);border-radius:0;font-size:.75rem;padding:8px 0}nav button b{display:block;font-size:1.3rem}nav button.on{color:var(--ac)}
+.fab{position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;font-size:1.8rem;box-shadow:0 6px 18px #0004;z-index:6}
+.sheet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:9}.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.v{display:none}.v.on{display:block}
+</style></head><body><main>
+<section class="v on" id="v-home"></section>
+<section class="v" id="v-plan"></section>
+<section class="v" id="v-grow"></section>
+<section class="v" id="v-ins"></section>
+</main>
+<button class="fab" id="fab" aria-label="Add expense">+</button>
+<nav><button class="on" data-v="home"><b>🏠</b>Home</button><button data-v="plan"><b>📋</b>Budget</button><button data-v="grow"><b>🌱</b>Save</button><button data-v="ins"><b>📊</b>Insights</button></nav>
+<div class="sheet" id="sh"><div><h2>Add expense</h2><input id="amt" type="number" inputmode="decimal" placeholder="Amount ₹"><div class="row"><input id="note" placeholder="What for?"><select id="cat"></select></div><div id="warn"></div><div class="row"><button class="x" id="cancel" style="border:1px solid var(--bd)">Cancel</button><button id="add">Add</button></div></div></div>
+<script>
+const CATS={"🏠 Rent/EMI":"needs","🛒 Groceries":"needs","💡 Bills":"needs","🚌 Transport":"needs","💊 Health":"needs","🍔 Eating out":"wants","🛍️ Shopping":"wants","🎬 Fun":"wants","📦 Other":"wants","🏦 Savings/SIP":"savings","🛡️ Emergency fund":"savings"};
+const B={needs:["Needs",.5,"var(--ac)"],wants:["Wants",.3,"var(--wa)"],savings:["Savings & investing",.2,"var(--sv)"]};
+const $=id=>document.getElementById(id),inr=n=>"₹"+Math.round(n).toLocaleString("en-IN"),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let S={salary:0,exp:[],lim:{},bills:[],goals:[]},ref=null,t;
+const ym=d=>d.toISOString().slice(0,7),M=ym(new Date()),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+const prevM=ym(new Date(now.getFullYear(),now.getMonth()-1,15));
+Object.keys(CATS).forEach(c=>$("cat").add(new Option(c)));
+let dirty=false;function flush(){if(!dirty)return;dirty=false;S.ts=Date.now();try{localStorage.setItem("salplan",JSON.stringify(S))}catch(e){}if(ref)ref.set(S).catch(()=>{})}
+function save(){dirty=true;clearTimeout(t);t=setTimeout(flush,250)}
+addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
+function upd(){render();save()}
+function stats(m){const ex=S.exp.filter(e=>e.d.startsWith(m)),b={needs:0,wants:0,savings:0},c={};ex.forEach(e=>{b[CATS[e.c]||"wants"]+=e.a;c[e.c]=(c[e.c]||0)+e.a});return{ex,b,c}}
+function alerts(st){const a=[],sal=S.salary;if(!sal)return[["w","👋 Start by entering your monthly salary in the Budget tab."]];
+ for(const k of["needs","wants"]){const l=sal*B[k][1],v=st.b[k];if(v>l)a.push(["","⚠️ "+B[k][0]+" over budget by "+inr(v-l)]);else if(v>.8*l)a.push(["w","🔔 "+B[k][0]+" at "+Math.round(v/l*100)+"% of budget"])}
+ for(const c in S.lim){const l=S.lim[c],v=st.c[c]||0;if(l&&v>l)a.push(["",`⚠️ ${c} over its ${inr(l)} limit`]);else if(l&&v>.8*l)a.push(["w",`🔔 ${c}: ${inr(l-v)} left`])}
+ S.bills.forEach(b=>{const d=b.day-now.getDate();if(d>=0&&d<=3)a.push(["w",`📅 ${esc(b.n)} (${inr(b.a)}) due ${d?"in "+d+" days":"today"}`])});
+ if(now.getDate()>5&&st.b.savings<sal*.2)a.push(["w","💡 Pay yourself first: move "+inr(sal*.2-st.b.savings)+" to savings now."]);
+ return a.length?a:[["ok","✅ All good. You’re within budget."]]}
+function render(){const st=stats(M),sal=S.salary,spent=st.b.needs+st.b.wants,left=sal-spent-st.b.savings,dl=dim-now.getDate()+1;
+ const billsLeft=S.bills.filter(b=>b.day>=now.getDate()).reduce((s,b)=>s+b.a,0),safe=Math.max(0,left-billsLeft)/dl;
+ $("v-home").innerHTML=`<div class="hero"><div class="mu">Left this month</div><div class="big">${inr(left)}</div><div class="mu">Safe to spend: <b>${inr(safe)}/day</b> for ${dl} days${billsLeft?" (after "+inr(billsLeft)+" upcoming bills)":""}</div></div>
+ ${alerts(st).map(x=>`<div class="al ${x[0]}">${x[1]}</div>`).join("")}
+ <div class="card"><h2>50/30/20 plan</h2>${Object.keys(B).map(k=>{const[n,p,c]=B[k],l=sal*p,v=st.b[k];return`<div style="margin:10px 0"><div class="it" style="border:0;padding:0"><b>${n} ${p*100}%</b><span>${inr(v)} / ${inr(l)}</span></div><div class="bar"><i style="width:${l?Math.min(100,v/l*100):0}%;background:${v>l&&k!="savings"?"var(--bad)":c}"></i></div></div>`}).join("")}</div>
+ <div class="card"><h2>Recent</h2>${st.ex.slice(-8).reverse().map(e=>`<div class="it"><span>${e.c}<br><span class="mu">${esc(e.n)} · ${e.d.slice(8)}</span></span><span>${inr(e.a)}<button class="x" data-del="${S.exp.indexOf(e)}">✕</button></span></div>`).join("")||'<p class="mu">No expenses yet. Tap + to add one.</p>'}</div>`;
+ $("v-plan").innerHTML=`<div class="card"><h2>Monthly salary</h2><input id="sal" type="number" inputmode="decimal" value="${sal||""}" placeholder="Take-home ₹"></div>
+ <div class="card"><h2>Category limits</h2><p class="mu">Set a cap per category. You’ll be warned at 80% and 100%.</p>${Object.keys(CATS).filter(c=>CATS[c]!="savings").map(c=>{const l=S.lim[c]||0,v=st.c[c]||0;return`<div class="it"><span style="flex:2">${c}<div class="bar"><i style="width:${l?Math.min(100,v/l*100):0}%;background:${v>l?"var(--bad)":"var(--ac)"}"></i></div><span class="mu">${inr(v)} spent</span></span><input style="flex:1" type="number" data-lim="${c}" value="${l||""}" placeholder="Limit"></div>`}).join("")}</div>
+ <div class="card"><h2>Bills & subscriptions</h2><p class="mu">Reminders 3 days before the due date.</p>${S.bills.map((b,i)=>`<div class="it"><span>${esc(b.n)}<br><span class="mu">Day ${b.day} each month</span></span><span>${inr(b.a)}<button class="x" data-bill="${i}">✕</button></span></div>`).join("")}<div class="row"><input id="bn" placeholder="e.g. Rent, Netflix"><input id="ba" type="number" placeholder="₹"><input id="bd" type="number" min="1" max="31" placeholder="Due day"></div><div class="row"><button id="addb">Add bill</button></div></div>`;
+ const sv=S.exp.filter(e=>CATS[e.c]=="savings").reduce((s,e)=>s+e.a,0);
+ $("v-grow").innerHTML=`<div class="hero"><div class="mu">Total saved & invested</div><div class="big">${inr(sv)}</div><div class="mu">Target: ${inr(sal*.2)} every month</div></div>
+ <div class="card"><h2>Savings goals</h2>${S.goals.map((g,i)=>{const mo=Math.max(1,(new Date(g.by)-now)/2.63e9);return`<div style="margin:10px 0"><div class="it" style="border:0;padding:0"><b>${esc(g.n)}</b><span>${inr(g.s)} / ${inr(g.t)}<button class="x" data-goal="${i}">✕</button></span></div><div class="bar"><i style="width:${Math.min(100,g.s/g.t*100)}%;background:var(--sv)"></i></div><div class="row" style="align-items:center"><span class="mu">Save ${inr(Math.max(0,g.t-g.s)/mo)}/month to reach by ${g.by}</span><input type="number" data-gadd="${i}" placeholder="+ add ₹"></div></div>`}).join("")||'<p class="mu">Add a goal like Emergency fund, Bike, Trip.</p>'}
+ <div class="row"><input id="gn" placeholder="Goal name"><input id="gt" type="number" placeholder="Target ₹"></div><div class="row"><input id="gb" type="month"><button id="addg">Add goal</button></div></div>
+ <div class="card"><h2>SIP growth calculator</h2><div class="row"><input id="sip" type="number" value="${Math.round(sal*.1)||5000}"><input id="yr" type="number" value="10"><input id="rt" type="number" value="12"></div><p class="mu">Monthly ₹ · Years · Expected return %</p><div id="sipo" class="big" style="font-size:1.5rem"></div></div>
+ <div class="card"><h2>Smart saving ideas</h2><div class="al ok">🛡️ Build an emergency fund of 3–6 months of expenses first, in a liquid fund or savings account.</div><div class="al ok">🔁 Set up an auto-SIP on salary day so investing happens before spending.</div><div class="al ok">🪙 Round-up habit: round every expense to the next ₹100 and save the difference (≈ ${inr(st.ex.reduce((s,e)=>s+(Math.ceil(e.a/100)*100-e.a),0))} this month).</div><div class="al ok">📈 When your salary rises, save at least half the raise.</div><p class="mu">These are general ideas, not financial advice. Returns are not guaranteed.</p></div>`;
+ const ps=stats(prevM),cats=Object.entries(st.c).sort((a,b)=>b[1]-a[1]),mx=cats[0]?cats[0][1]:1,d=spent-(ps.b.needs+ps.b.wants);
+ $("v-ins").innerHTML=`<div class="card"><h2>Where your money went</h2>${cats.map(([c,v])=>`<div style="margin:8px 0"><div class="it" style="border:0;padding:0"><span>${c}</span><b>${inr(v)}</b></div><div class="bar"><i style="width:${v/mx*100}%;background:var(--${CATS[c]=="savings"?"sv":CATS[c]=="needs"?"ac":"wa"})"></i></div></div>`).join("")||'<p class="mu">No data yet.</p>'}</div>
+ <div class="card"><h2>Vs last month</h2><div class="big" style="font-size:1.5rem;color:${d>0?"var(--bad)":"var(--ac)"}">${d>0?"▲":"▼"} ${inr(Math.abs(d))}</div><p class="mu">Spending (excluding savings) is ${d>0?"higher":"lower"} than last month. Savings rate: ${sal?Math.round(st.b.savings/sal*100):0}% (goal 20%).</p></div>
+ <div class="card"><h2>Top tip</h2><p>${cats[0]&&CATS[cats[0][0]]=="wants"?`Your biggest spend is ${cats[0][0]}. Cutting it by 20% saves ${inr(cats[0][1]*.2)} a month.`:"Try a 48-hour wait before any non-essential purchase over ₹1,000."}</p></div>`;
+ calc()}
+function calc(){const p=+$("sip")?.value||0,n=(+$("yr")?.value||0)*12,r=(+$("rt")?.value||0)/1200;if(!$("sipo"))return;const fv=r?p*((Math.pow(1+r,n)-1)/r)*(1+r):p*n;$("sipo").textContent=inr(fv)+" (you invest "+inr(p*n)+")"}
+document.body.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset;
+ if(D.v){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));document.querySelectorAll(".v").forEach(x=>x.classList.toggle("on",x.id=="v-"+D.v));scrollTo(0,0)}
+ if(D.del){S.exp.splice(+D.del,1);upd()}if(D.bill){S.bills.splice(+D.bill,1);upd()}if(D.goal){S.goals.splice(+D.goal,1);upd()}
+ if(b.id=="addb"&&$("bn").value&&+$("ba").value){S.bills.push({n:$("bn").value,a:+$("ba").value,day:Math.min(31,Math.max(1,+$("bd").value||1))});upd()}
+ if(b.id=="addg"&&$("gn").value&&+$("gt").value){S.goals.push({n:$("gn").value,t:+$("gt").value,s:0,by:$("gb").value||ym(new Date(now.getFullYear()+1,now.getMonth(),15))});upd()}
+ if(b.id=="fab"){$("sh").classList.add("on");$("warn").innerHTML="";$("amt").focus()}if(b.id=="cancel")$("sh").classList.remove("on");
+ if(b.id=="add"){const a=+$("amt").value;if(!(a>0))return $("amt").focus();S.exp.push({a,n:$("note").value.trim(),c:$("cat").value,d:new Date().toISOString().slice(0,10)});$("amt").value=$("note").value="";$("sh").classList.remove("on");upd()}});
+document.body.addEventListener("change",e=>{const T=e.target,D=T.dataset;if(T.id=="sal"){S.salary=+T.value||0;upd()}if(D.lim){S.lim[D.lim]=+T.value||0;upd()}if(D.gadd){S.goals[+D.gadd].s+=+T.value||0;upd()}});
+document.body.addEventListener("input",e=>{if(["sip","yr","rt"].includes(e.target.id))calc();
+ if(e.target.id=="amt"||e.target.id=="cat"){const a=+$("amt").value||0,c=$("cat").value,k=CATS[c],st=stats(M),l=S.lim[c],bl=S.salary*B[k][1],w=[];
+  if(l&&(st.c[c]||0)+a>l)w.push("This puts "+c+" over its limit.");if(k!="savings"&&S.salary&&st.b[k]+a>bl)w.push("This puts "+B[k][0]+" over budget.");if(k=="wants"&&a>=1000)w.push("Big want? Try waiting 48 hours.");
+  $("warn").innerHTML=w.map(x=>`<div class="al">⚠️ ${x}</div>`).join("")}});
+$("cat").onchange=()=>$("amt").dispatchEvent(new Event("input",{bubbles:true}));
+const fill=x=>Object.assign(S,{salary:0,exp:[],lim:{},bills:[],goals:[]},x);
+(async()=>{try{const x=JSON.parse(localStorage.getItem("salplan"));if(x)fill(x)}catch(e){}render();
+ try{const db=await claude.use("db"),u=await claude.use("user"),id=u&&await u.id();if(db&&id){ref=db.doc("data/users/"+id+"/plan");const s=await ref.get();const dd=s.exists?s.data():null;if(dd&&(dd.ts||0)>=(S.ts||0)){S={};fill(dd);render();try{localStorage.setItem("salplan",JSON.stringify(S))}catch(e){}}else if(S.ts){ref.set(S).catch(()=>{})}}}catch(e){}})();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script></body></html>
